@@ -1,0 +1,80 @@
+---
+title: "STAT 361 Assignment 5 Question 3"
+author: "Edward Tanurkov"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+editor_options:
+  markdown:
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+cars_orig <- read.table("cars.txt", header = TRUE)
+```
+
+## a) New cars dataset
+```{r}
+cars_orig$wtlevel <- ifelse(cars_orig$wt > median(cars_orig$wt), "H", "L")
+cars_orig$wt <- NULL # Remove wt column
+write.table(cars_orig, "cars1.txt", sep = "\t", row.names = FALSE)
+
+# Reload dataset (could have done this without it, but for sake of following instructions...)
+cars <- read.table("cars1.txt", header = TRUE)
+head(cars)
+```
+
+## b) Interaction Regression Model
+```{r}
+cars$wtlevel <- as.factor(cars$wtlevel) # For setting as reference level
+cars$wtlevel <- relevel(cars$wtlevel, ref = "L")
+
+model <- lm(mpg ~ hp + wtlevel + hp*wtlevel, data = cars)
+summary(model)
+```
+The main effects seem to be mostly coming from the `wtlevel` variable, since the intercept which describes the reference level `"L"` and the coefficient corresponding to `wtlevel = "H"` are both quite high relative to `hp`. Both `hp` and the interaction term involving it have much lower coefficient values, but as we've seen in class, this doesn't mean it isn't statistically significant or correlated (it's just an interesting observation). So the all of the effects are significantly different from 0. 
+
+We can also see this from the F test which has a very low p-value, and so we have at least one of our slopes (as seen in the t-tests) be statistically significant.
+
+## c) Scatter Plot
+```{r}
+b <- coef(model)
+
+# Equation for reference level L
+int_L <- b["(Intercept)"]
+slope_L <- b["hp"]
+
+# Equation for heavy cars H
+int_H <- b["(Intercept)"] + b["wtlevelH"]
+slope_H <- b["hp"] + b["hp:wtlevelH"]
+
+plot(cars$hp, cars$mpg,
+     col = ifelse(cars$wtlevel == "H", "red", "blue"),
+     pch = ifelse(cars$wtlevel == "H", 17, 16), # 17 = triangle, 16 = circle
+     xlab = "Horsepower (hp)",
+     ylab = "Miles Per Gallon (mpg)",
+     main = "MPG vs. Horsepower by Weight Level")
+
+# Add the two fitted regression lines
+abline(a = int_L, b = slope_L, col = "blue", lwd = 2)
+abline(a = int_H, b = slope_H, col = "red", lwd = 2)
+
+legend("topright",
+       legend = c("Light (L)", "Heavy (H)"),
+       col = c("blue", "red"),
+       pch = c(16, 17),
+       lty = 1,
+       lwd = 2)
+```
+
+```{r}
+# Slopes and intercepts
+cat("Light cars: mpg =", round(int_L, 3), round(slope_L, 3), "* hp\n")
+cat("Heavy cars: mpg =", round(int_H, 3), round(slope_H, 3), "* hp\n")
+```
+We see that `mpg` initially starts higher, but falls faster with light cars with respect to horsepower. Meanwhile `mpg` starts lower, but falls slower with heavy cars with respect to horsepower. 

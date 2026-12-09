@@ -1,0 +1,50 @@
+---
+title: "STAT 361 Assignment 5 Question 4"
+author: "Edward Tanurkov"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+editor_options:
+  markdown:
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+savings <- read.table("Savings.txt", header = TRUE)
+```
+
+```{r}
+# Ordered for easier understanding of defined nested models
+model_a <- lm(sr ~ pop15 + ddpi + pop75 + dpi, data = savings)
+model_b <- lm(sr ~ pop15 + ddpi, data = savings)
+```
+
+We can define the models as such:
+$$
+Y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_3 + \beta_4 x_4 + \epsilon \text{ for } \epsilon \sim \mathcal{N}(0, \sigma^2)
+$$
+Where `beta_0` is the intercept, `beta_1` corresponds to `pop15`, `beta_2` corresponds to `ddpi`, `beta_3` corresponds to `pop75`, `beta_4` corresponds to `dpi`. This is for **Model A**.
+
+If we wish to have **Model B** defined, it is the exact same but we set
+$$
+\beta_3 = \beta_4 = 0 \text{, so: } Y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \epsilon \text{ for } \epsilon \sim \mathcal{N}(0, \sigma^2)
+$$
+```{r}
+# Nested model ANOVA table & F-test
+anova_res <- anova(model_b, model_a)
+anova_res
+cat("\n")
+
+# Critical value at alpha = 0.05
+qf(0.95, df1 = anova_res$Df[2], df2 = anova_res$Res.Df[2])
+```
+We are testing to see if the extra parameters in **Model A** hold any extra significance to the prediction. That is, we are testing
+$$
+H_0 : \beta_3 = \beta_4 = 0 \text{ against } H_\alpha : \text{ one of } \beta_3, \beta_4 \neq 0
+$$
+From the ANOVA table, we get the `f_obs` value of 1.8584 and p-value of 0.1682. We see that the p-value is > `alpha = 0.05` so we fail to reject the null hypothesis (same reasoning for having `f_obs < F = 3.21448)`. This means that **Model B** is sufficient in predicting `sr` and we don't need the extra covariates that **Model A** has.
