@@ -1,0 +1,94 @@
+---
+title: "STAT 361 Assignment 5 Question 2"
+author: "Edward Tanurkov"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+editor_options:
+  markdown:
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(MASS)
+```
+
+```{r}
+sale <- read.table("sale.txt", header = TRUE)
+```
+
+## a) Constant Variance Assumption Discussion
+```{r}
+slm <- lm(Y ~ X, data = sale)
+```
+
+We define the model as:
+$$
+Y = \beta_0 + \beta_1x + \epsilon \text{ for } \epsilon \sim \mathcal{N}(0, \sigma^2)
+$$
+Where `Y` is the expected response of product-spending (in thousands of dollars), `beta_0` is the baseline expected value of `Y`, `beta_1` is the change in `Y` given a $100 increase in baseline yearly income, and the error term `epsilon` that assumes mean 0 and constant variance. 
+
+```{r}
+# Residuals vs. covariate
+plot(sale$X, resid(slm),
+     xlab = "Covariate (X)",
+     ylab = "Residuals",
+     main = "Residuals vs. Covariate",
+     pch = 19, col = "blue")
+abline(h = 0, lty = 2, col = "red")
+```
+
+```{r}
+# Residuals vs. fitted value
+plot(fitted(slm), resid(slm),
+     xlab = "Fitted Values",
+     ylab = "Residuals",
+     main = "Residuals vs. Fitted Values",
+     pch = 19, col = "blue")
+abline(h = 0, lty = 2, col = "red")
+```
+
+```{r}
+# Normal Q-Q Plot for residuals
+qqnorm(resid(slm),
+       main = "Normal Q-Q Plot of Residuals",
+       pch = 19, col = "blue")
+qqline(resid(slm), col = "red", lwd = 2)
+```
+Immediately from the residuals vs. covariate and residuals vs. fitted values models, we see that the constant variance assumption is violated. The variance rises when the covariate X grows in magnitude. This is further shown by the qq-plot where the sample quantiles are far off from where the theoretical quantiles lie in the extreme ends, and even in the middle of the distribution of the residuals.
+
+
+## b) Box-Cox Transformation
+
+Given the variance increases as the expected value of the residuals increases, we should try lambda values between [-1, 1/2] for 1/2 increments. More specifically, looking at the residuals  plots, it looks like the variance increases linearly with the mean so I would try `lambda = 1/2`. First, we check the Box-Cox across a sequence to make sure.
+```{r}
+boxcox(slm, lambda=seq(-1, 1))
+```
+Looks like the assumption was correct, the 95% confidence interval is in the middle when `lambda` is near 1/2. Thus, I choose the **square root** transformation.
+```{r}
+bc_slm <- lm(sqrt(Y) ~ X, data = sale)
+# Residuals vs. fitted value
+plot(fitted(bc_slm), resid(bc_slm),
+     xlab = "Fitted Values",
+     ylab = "Residuals",
+     main = "Residuals vs. Fitted Values (Box Cox Square Root)",
+     pch = 19, col = "blue")
+abline(h = 0, lty = 2, col = "red")
+```
+
+```{r}
+# Normal Q-Q Plot for residuals
+qqnorm(resid(bc_slm),
+       main = "Normal Q-Q Plot of Residuals (Box Cox Square Root)",
+       pch = 19, col = "blue")
+qqline(resid(bc_slm), col = "red", lwd = 2)
+```
+Looks much better now and more like constant variance, there doesn't seem to be an inherent pattern. Some deviations with the outer edges of the quantiles, but nothing major. The model can be defined as:
+$$
+Y^{1/2} = \beta_0 + \beta_1x + \epsilon \text{ for } \epsilon \sim \mathcal{N}(0, \sigma^2)
+$$
+For the response variable `sqrt(Y)` is the square root of the product-spending amount (in thousands of dollars), `beta_0` is the baseline expected value of `sqrt(Y)`, `beta_1` is the change in `sqrt(Y)` given a $100 increase in baseline yearly income that assumes mean 0 and constant variance. 
+
+Overall, I would deem this model more accurate and sufficient in predicing the response solely based off of the residual plots.
